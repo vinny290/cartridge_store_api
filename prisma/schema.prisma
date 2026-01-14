@@ -1,0 +1,65 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+  output        = "./__generated__"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  Admin
+  User
+}
+
+model User {
+  id         Int        @id @default(autoincrement())
+  login      String     @unique
+  password   String
+  passwordRt String?
+  role       Role       @default(Admin)
+  logs       Log[]
+  writeOffs  WriteOff[]
+  createdAt  DateTime   @default(now())
+}
+
+model Cartridge {
+  id        Int        @id @default(autoincrement())
+  model     String     @unique
+  type      String
+  printers  String?
+  stocks    Stock[]
+  createdAt DateTime   @default(now())
+  writeOffs WriteOff[]
+}
+
+model Stock {
+  id          Int       @id @default(autoincrement())
+  building    String
+  quantity    Int
+  cartridge   Cartridge @relation(fields: [cartridgeId], references: [id])
+  cartridgeId Int
+
+  @@unique([building, cartridgeId])
+}
+
+model WriteOff {
+  id          Int       @id @default(autoincrement())
+  quantity    Int
+  building    String
+  cartridge   Cartridge @relation(fields: [cartridgeId], references: [id])
+  cartridgeId Int
+  user        User      @relation(fields: [userId], references: [id])
+  userId      Int
+  createdAt   DateTime  @default(now())
+}
+
+model Log {
+  id        Int      @id @default(autoincrement())
+  action    String
+  user      User?    @relation(fields: [userId], references: [id])
+  userId    Int?
+  createdAt DateTime @default(now())
+}
